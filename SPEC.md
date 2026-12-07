@@ -38,9 +38,9 @@ is the remote and a cheat sheet showing what is on the screen.
   duochrome background the count is even, so the red/green boundary falls in a gap (a single letter too
   big to pair up is centred across the boundary).
 - Each row is numbered in the left margin: 1 for the top row of the page, then 2, 3… The phone shows the
-  number next to the row's 20/xx. Digits are as tall as a 20/40 letter (phone checkbox **Row labels**, on by
-  default). Where rows are too close for that, the labels alternate between the left and right sides, so each only
-  has to clear the row two away; on a page of narrow, small rows they sit just beside the chart.
+  number next to the row's 20/xx. Each label is 1.3× as tall as its row's letters, capped at what fits the side margin (phone checkbox
+  **Row labels**, on by default): big rows get margin-sized labels, small rows labels just larger than their letters,
+  which always fit in the space between rows. Labels sit in one column on the left, just outside the chart.
 
 ## 1. Launch page (laptop)
 

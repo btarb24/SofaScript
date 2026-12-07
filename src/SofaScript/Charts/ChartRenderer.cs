@@ -60,67 +60,60 @@ public static class ChartRenderer
 
     private const string LabelGray = "#888888";
 
-    /// <summary>Digit height of the row numbers when there is room: about a 20/40 letter, easy to read.</summary>
-    private const int LabelAcuity = 40;
+    /// <summary>Row numbers are this much taller than their row's letters, so a readable row has a readable label.</summary>
+    private const double LabelScale = 1.3;
 
     // Arial bold proportions, as fractions of the font size.
     private const double DigitHeight = 0.716;
     private const double DigitWidth = 0.556;
 
     /// <summary>
-    /// Row numbers (1 = top row of the page) centred in the side margin. The phone shows the same number
-    /// next to the row's acuity. Digits are as tall as a 20/40 letter, or smaller where rows are close
-    /// together, and never wider than the margin. Where rows are close, labels alternate left and right.
+    /// Row numbers (1 = top row of the page) in a column on the left, just outside the chart. The phone shows the
+    /// same number next to the row's acuity. Each label is a little taller than its row's letters (×1.3), capped
+    /// at what fits the side margin, so big rows get margin-sized labels and small rows get labels just larger than
+    /// the letters, which the space between rows always has room for.
     /// </summary>
     internal static void RowLabels(SvgWriter w, Viewing v, CoreLayout layout, double yOffset, double bandHeight, string color)
     {
         var rows = layout.Rows;
         double margin = CoreLayoutEngine.SideMargin;
-        double maxFont = (margin - 16) / DigitWidth;
-        double target = Math.Min(v.LetterPx(LabelAcuity), maxFont * DigitHeight);
+        double cap = (margin - 16) / DigitWidth * DigitHeight;
 
-        // Small rows sit close together, which would shrink their labels. Then alternate the labels between the
-        // left and right margins, so each label only has to clear the row two away.
-        bool alternate = Enumerable.Range(0, rows.Count).Any(k => 0.8 * Room(rows, k, 1) < target - 0.5);
-        int reach = alternate ? 2 : 1;
-
-        // Columns sit just outside the chart (and any crowding bars), so a page of small, narrow rows keeps its
-        // labels beside it rather than at the screen edges; wide rows push them out to the margin centres.
+        // The column sits just outside the chart (and any crowding bars): beside a page of small, narrow rows, or in
+        // the margin when wide rows reach it.
         const double Pad = CoreLayoutEngine.CrowdingGap + CoreLayoutEngine.CrowdingBar;
         double chartLeft = rows.Min(r => r.Xs[0] - (Pad * r.Size));
-        double chartRight = rows.Max(r => r.Xs[^1] + r.Size + (Pad * r.Size));
-        int digits = rows.Max(r => RowNumber(layout, r.Index).ToString().Length);
-        double half = digits * DigitWidth * (target / DigitHeight) / 2;
-        double leftX = Math.Max(margin / 2, chartLeft - (target / 2) - half);
-        double rightX = Math.Min(v.W - (margin / 2), chartRight + (target / 2) + half);
+        double widest = rows.Max(r => RowNumber(layout, r.Index).ToString().Length * DigitWidth * Math.Min(cap, LabelScale * r.Size) / DigitHeight);
+        double x = Math.Max(margin / 2, chartLeft - (widest / 2) - (Math.Min(cap, LabelScale * rows[^1].Size) / 2));
 
         for (int k = 0; k < rows.Count; k++)
         {
             var row = rows[k];
             double center = row.Y + (row.Size / 2);
-            double digit = Math.Min(target, 0.8 * Room(rows, k, reach));
+
+            // Kept clear of the neighbouring labels, whatever the row spacing (Duo's stacked rows are tighter).
+            double digit = Math.Min(Math.Min(cap, LabelScale * row.Size), 0.9 * Room(rows, k));
             double font = digit / DigitHeight;
 
             // Centre the digit on the row, kept inside its band, by placing its baseline explicitly.
             double mid = Math.Clamp(center, (digit / 2) + 6, bandHeight - (digit / 2) - 6);
-            double x = alternate && k % 2 == 1 ? rightX : leftX;
             w.Text(x, mid + (digit / 2) + yOffset, font, color, RowNumber(layout, row.Index).ToString(), baseline: "alphabetic");
         }
     }
 
-    /// <summary>Distance from row k's centre to the nearest row centre <paramref name="reach"/> rows away.</summary>
-    private static double Room(IReadOnlyList<CoreRow> rows, int k, int reach)
+    /// <summary>Distance from row k's centre to the nearest neighbouring row's centre.</summary>
+    private static double Room(IReadOnlyList<CoreRow> rows, int k)
     {
         static double Center(CoreRow r) => r.Y + (r.Size / 2);
         double room = double.PositiveInfinity;
-        if (k - reach >= 0)
+        if (k > 0)
         {
-            room = Math.Min(room, Center(rows[k]) - Center(rows[k - reach]));
+            room = Math.Min(room, Center(rows[k]) - Center(rows[k - 1]));
         }
 
-        if (k + reach < rows.Count)
+        if (k + 1 < rows.Count)
         {
-            room = Math.Min(room, Center(rows[k + reach]) - Center(rows[k]));
+            room = Math.Min(room, Center(rows[k + 1]) - Center(rows[k]));
         }
 
         return room;
