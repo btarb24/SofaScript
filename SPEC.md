@@ -104,10 +104,10 @@ is the remote and a cheat sheet showing what is on the screen.
     half. Letters form one chart across both halves, as in Core duochrome.
   - **Horizontal split**: red band on top, green band below, each with its own copy of the chart. Letters
     get different symbols in each band; the phone shows both (red line over green line).
-- **Combo** mixes targets, dot circles, crosses and rows of letters/digits (20/40 to 20/20, each in a
+- **Combo** mixes targets, dot circles, crosses, a band of 45° lines that thicken across the row (stroke and gap grow ×1.15 per line: eight lines from 1′ beside three 20/20 letters in the vertical split's bottom row; in the horizontal split, six lines from 1.5′ on the top row and six from 1′ between the two letter boxes of the second row) and rows of letters/digits (20/40 to 20/20, each in a
   crowding box) on the same rows. The phone lists the letter rows. Randomize changes the letters, and
   Larger/Smaller (or the laptop's ↑/↓) step the whole chart: one acuity row for the letters, ×1.26
-  (0.1 logMAR) for the targets, dots and crosses.
+  (0.1 logMAR) for the targets, dots, crosses and lines.
 
 ### 2.3 Asti
 

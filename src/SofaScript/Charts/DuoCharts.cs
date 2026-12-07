@@ -1,4 +1,4 @@
-using SofaScript.State;
+﻿using SofaScript.State;
 
 namespace SofaScript.Charts;
 
@@ -84,17 +84,19 @@ public static class DuoCharts
     private const string Ink = "#000000";
     private const double Pad = 30;
 
-    private enum Kind { Target, Dots, Cross, Os, Letters }
+    private enum Kind { Target, Dots, Cross, Diagonal, Os, Letters }
 
     /// <summary>
-    /// One piece of a chart row. Size is the stroke in arc minutes for targets, dots and crosses, or the
-    /// acuity denominator for O rings and letters. Letters show Count symbols from combo symbol row Row.
+    /// One piece of a chart row. Size is the stroke in arc minutes for targets, dots, crosses and diagonal lines, or
+    /// the acuity denominator for O rings and letters. Letters show Count symbols from combo symbol row Row; diagonal
+    /// lines draw Count lines.
     /// </summary>
     private readonly record struct Piece(Kind Kind, double Size, int Count = 0, int Row = 0);
 
     private static Piece T(double arcMin) => new(Kind.Target, arcMin);
     private static Piece D(double arcMin) => new(Kind.Dots, arcMin);
     private static Piece X(double arcMin) => new(Kind.Cross, arcMin);
+    private static Piece G(double arcMin, int lines) => new(Kind.Diagonal, arcMin, lines);
     private static Piece O(int denominator) => new(Kind.Os, denominator);
     private static Piece L(int denominator, int count, int row) => new(Kind.Letters, denominator, count, row);
 
@@ -105,14 +107,14 @@ public static class DuoCharts
         [L(40, 3, 0), T(1)],
         [D(1), L(30, 4, 1)],
         [X(1), L(25, 5, 2)],
-        [L(20, 5, 3), D(1)],
+        [L(20, 3, 3), G(1, 8)],
     ];
 
     // Combo for a wide, short band (horizontal split).
     private static readonly Piece[][] ComboWide =
     [
-        [T(2), D(1.5), L(40, 3, 0), X(1.5)],
-        [T(1), L(30, 4, 1), D(1), L(20, 5, 2), X(1)],
+        [T(2), D(1.5), L(40, 2, 0), X(1.5), G(1.5, 6)],
+        [T(1), L(30, 3, 1), D(1), G(1, 6), L(20, 3, 2), X(1)],
     ];
 
     public static string Render(ChartState s)
@@ -250,6 +252,7 @@ public static class DuoCharts
             Kind.Target => Target(v.ArcMin(p.Size * scale)),
             Kind.Dots => DotCircle(v.ArcMin(p.Size * scale)),
             Kind.Cross => CrossSet(v.ArcMin(p.Size * scale)),
+            Kind.Diagonal => DiagonalLines(v.ArcMin(p.Size * scale), p.Count),
             Kind.Os => ORow(v, Denominator((int)p.Size, step)),
             _ => LetterBox(v, Denominator((int)p.Size, step), symbols[p.Row].Take(p.Count).ToArray()),
         }).ToList();
@@ -288,6 +291,36 @@ public static class DuoCharts
                     double a = 2 * Math.PI * j / n;
                     w.Dot(cx + (r * Math.Cos(a)), cy + (r * Math.Sin(a)), s / 2, Ink);
                 }
+            }
+        });
+    }
+
+    /// <summary>
+    /// A band of 45° lines (running up to the right) that get thicker across the row: stroke and gap start at
+    /// <paramref name="s"/> and grow ×1.15 per line (eight lines at 1′ go to 2.7′). The thin end faces
+    /// the middle of the row, so the two mirrored halves match; the slant itself is never mirrored, so both halves
+    /// show 45° lines rather than one turning into 135°.
+    /// </summary>
+    private static FlowItem DiagonalLines(double s, int lines)
+    {
+        const double Growth = 1.15;
+        double height = 10 * s;
+        double root2 = Math.Sqrt(2);
+
+        // Measured along the row, a 45° line of stroke t is t·√2 wide; the gap after it is as wide.
+        var widths = Enumerable.Range(0, lines).Select(k => s * Math.Pow(Growth, k) * root2).ToArray();
+        double width = (2 * widths.Sum()) - widths[^1] + height;
+        return new FlowItem(width, height, (w, x, y, mirror) =>
+        {
+            var order = mirror ? widths.Reverse().ToArray() : widths;
+            double bx = x;
+            for (int k = 0; k < order.Length; k++)
+            {
+                double t = order[k];
+                w.Raw($"<polygon points='{SvgWriter.N(bx)},{SvgWriter.N(y + height)} {SvgWriter.N(bx + t)},{SvgWriter.N(y + height)} {SvgWriter.N(bx + t + height)},{SvgWriter.N(y)} {SvgWriter.N(bx + height)},{SvgWriter.N(y)}' fill='{Ink}'/>");
+
+                // The gap after a line matches the thinner of the two lines beside it, so spacing grows with the lines.
+                bx += t + (k + 1 < order.Length ? Math.Min(t, order[k + 1]) : 0);
             }
         });
     }
