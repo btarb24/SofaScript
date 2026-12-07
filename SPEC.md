@@ -67,7 +67,8 @@ is the remote and a cheat sheet showing what is on the screen.
   `brightness()` filter (value = luminance^(1/2.2), since the filter scales gamma-encoded values). White and letters dim
   together, so contrast is unchanged; it's for matching the chart to the room's light, as a paper chart would be.
 - **Rx steps** button (bottom-right corner) opens the full trial-lens refraction sequence. A 🖥 button after a step's title puts that step's chart on the laptop
-  (Core, Duo, Asti axis dial, Cross-cylinder dots or Bino). The distance correction is shown as "ignore" at 13 ft and beyond.
+  (Core, Duo, Asti axis dial, Cross-cylinder dots or Bino). The panel reopens at the scroll position it was left at
+  (saved on the phone, so it survives a reconnect). The distance correction is shown as "ignore" at 13 ft and beyond.
 - Connection: after the laptop's Back, the phone shows **Disconnected** with a **Reconnect** button.
   Scanning the QR code again also reconnects.
 

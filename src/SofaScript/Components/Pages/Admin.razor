@@ -234,10 +234,10 @@
             </ul>
         </section>
 
-        <button class="rx-button" @onclick="() => _showSequence = true">Rx steps</button>
+        <button class="rx-button" @onclick="OpenSequence">Rx steps</button>
         @if (_showSequence)
         {
-            <div class="rx-panel">
+            <div class="rx-panel" id="rx-panel">
                 <div class="rx-header">
                     <h2>Trial-lens refraction: order of steps</h2>
                     <button title="Close" @onclick="() => _showSequence = false">✕</button>
@@ -275,6 +275,13 @@
 
     private bool? _idleShown;
     private bool _showSequence;
+    private bool _restoreRxScroll;
+
+    private void OpenSequence()
+    {
+        _showSequence = true;
+        _restoreRxScroll = true;
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -297,6 +304,20 @@
             catch (JSDisconnectedException)
             {
                 // The connection is already gone; nothing to tell.
+            }
+        }
+
+        // The Rx steps panel just opened: put it back where it was last scrolled to.
+        if (_restoreRxScroll && _showSequence)
+        {
+            _restoreRxScroll = false;
+            try
+            {
+                await JS.InvokeVoidAsync("sofa.restoreRxScroll", "rx-panel");
+            }
+            catch (JSDisconnectedException)
+            {
+                // The connection is gone; the panel will open at the top next time.
             }
         }
     }

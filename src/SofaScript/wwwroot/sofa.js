@@ -202,6 +202,19 @@ window.sofa = (() => {
 
     // Reconnect button: plain JavaScript, because the Blazor connection may already be gone (app closed or
     // restarted). Reloading starts a fresh connection, which rejoins the laptop.
+    // Rx steps panel: reopens where it was left. The position is kept on the phone (localStorage), so it also
+    // survives a reconnect or a reload of the page.
+    function restoreRxScroll(id) {
+        const panel = document.getElementById(id);
+        if (!panel || panel.dataset.restored) {
+            return;
+        }
+
+        panel.dataset.restored = '1';
+        panel.scrollTop = Number(localStorage.getItem('sofa.rxScroll')) || 0;
+        panel.addEventListener('scroll', () => localStorage.setItem('sofa.rxScroll', String(Math.round(panel.scrollTop))), { passive: true });
+    }
+
     async function reconnect() {
         const message = document.getElementById('reconnect-message');
         try {
@@ -219,5 +232,5 @@ window.sofa = (() => {
         }
     }
 
-    return { initDisplay, close, drawPlate, beep, setIdle, isIdle, reconnect };
+    return { initDisplay, close, drawPlate, beep, setIdle, isIdle, restoreRxScroll, reconnect };
 })();
