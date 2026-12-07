@@ -1,5 +1,10 @@
+using Microsoft.AspNetCore.Mvc.ViewEngines;
 using SofaScript.Charts;
 using SofaScript.State;
+using System.Reflection.Metadata;
+using System.Runtime.InteropServices;
+using System.Windows.Documents;
+using System.Windows.Shapes;
 
 namespace SofaScript.Components;
 
@@ -107,7 +112,7 @@ public static class Instructions
     {
         const string Fog = "Fog first, one eye at a time: from your best sphere, add plus until the best row you can read on Core is about 20/40–20/50 (often +1.00 to +1.50; go by the row, not the lens amount). This puts all the focal lines in front of the retina, where your eye can't focus them away, so the darkest lines point to the axis.";
         const string Correct = "Keep the fog in. Add −0.25 cylinder at that axis, then more in 0.25 steps, until the opposite lines turn darker; then remove 0.25. Stopping as soon as the lines look 'about equal' tends to leave the cylinder too weak.";
-        const string Finish = "Remove the fog and set the sphere with the calculator in Rx steps (best sphere plus half the cylinder as plus), then check it with ±0.25 and the duochrome.";
+        const string Finish = "Remove the fog and set the sphere to the best sphere plus half the cylinder as plus, rounded toward plus (Rx steps, Remove fog), then check it with ±0.25 and the duochrome.";
         const string NoAstig = "All lines equally dark: no meaningful astigmatism in this eye; skip the cylinder.";
         string thickness = "Line thickness: pick one that's clearly visible while fogged. Thinner lines pick up smaller amounts of astigmatism.";
 
@@ -204,7 +209,7 @@ public static class Instructions
                     "Axis: done when both flips look equally good.",
                     "Power: if the view with the minus mark on the axis is better, add −0.25 cylinder; if the plus mark is better, remove −0.25. Done when the flips look equal.",
                     "Torn between two powers? Compare them on the 20/20–20/15 rows: take the stronger only if it reads more letters, otherwise the weaker.",
-                    "For every −0.50 cylinder added, add +0.25 sphere to keep the overall focus the same (the calculator in Rx steps works it out). Then recheck the sphere with ±0.25.",
+                    "For every −0.50 cylinder added, add +0.25 sphere to keep the overall focus the same. Then recheck the sphere with ±0.25.",
                     "No cylinder yet? Test at 90 and 180 (and 45/135): if one flip is clearly better, start with −0.25 cylinder at that axis.",
                 ]),
         };
@@ -320,19 +325,6 @@ public static class Instructions
             "Color deficiency isn't corrected by glasses. These plates are generated and the screen isn't calibrated, so confirm with a professional test if it matters (for a job, for example).",
         ]);
 
-    /// <summary>
-    /// Where to set the sphere once the cylinder is found: the best sphere from step 2 sits at the circle of least
-    /// confusion, so keeping that focus means adding half the (minus) cylinder back as plus. Start is that value
-    /// rounded toward plus to a 0.25 lens; a ±0.25 check decides the rest.
-    /// </summary>
-    public static (double Change, double Exact, double Start) SphereAfterCylinder(double bestSphere, double minusCylinder)
-    {
-        double change = -minusCylinder / 2;
-        double exact = bestSphere + change;
-        double start = Math.Ceiling(exact * 4 - 1e-9) / 4;
-        return (change, exact, start);
-    }
-
     /// <summary>A lens power as written on a prescription: +0.25, −0.375, plano.</summary>
     public static string Diopters(double d) =>
         Math.Abs(d) < 1e-9 ? "plano" : d.ToString("+0.00#;-0.00#", System.Globalization.CultureInfo.InvariantCulture).Replace('-', '−');
@@ -351,54 +343,78 @@ public static class Instructions
                 "Room lights on, as for a paper chart. Use the phone's Brightness slider so the chart's white looks like a sheet of white paper in that room: it shouldn't glow. Keep the same setting every session.",
                 "Set the trial frame to your PD, level, with the lenses about 12–14 mm from the eye.",
                 "Strongest sphere in the back cell (closest to the eye); cylinder in front so its axis can be read.",
-                "Start from your current glasses' prescription if you have one, otherwise plano.",
             ]),
-            ("1. Baseline acuity (Core)", [
-                "One eye at a time: cover the left, test the right. Read with no lenses, then with current glasses.",
+            ("1. Baseline acuity (Core|DYOP)", [
+                "One eye at a time: cover the left, test the right.",
+                "Read with no lenses, then with current glasses. Write both of these values down."
             ]),
-            ("2. Best sphere (Core)", [
-                "Start with +0.75 to +1.00 more than your guess, so the chart is blurry.",
-                "Reduce plus / add minus in 0.25 steps. Take each −0.25 only if you read at least half of a new row.",
-                "Stop at the most plus that gives the best row. Letters that only look smaller and blacker = too much minus: back off. Write this sphere down; the calculator in step 5 needs it.",
+            ("2. Best sphere (Core|DYOP)", [
+                "Apply fog. If your uncorrected acuity is better than 20/40 then apply plus until you're around 20/40 - 20/50. If your uncorrected is worse than 20/50 then add minus until you're around 20/40 - 20/50.",
+                "Perform A/B testing by holding a -.25. Approve the −0.25 only if it reads at least half of a new row, or DYOP improves at least two Fine steps smaller",
+                "Letters that only look smaller and blacker are not considered an improvement. If the A/B looks equal then choose the lens with more plus.",
             ]),
             ("3. Duochrome check (Duo)", [
                 "Red sharper → add −0.25. Green sharper → add +0.25. Aim for equal, or slightly red.",
             ]),
             ("4. Astigmatism (Asti)", [
-                "Fog first: from the best sphere, add plus until the best row you can read on Core is about 20/40–20/50. Go by the row, not the lens: often +1.00 to +1.50, more if you tolerate blur well. Then switch to Asti.",
-                "Axis dial: the number at the darkest line is the minus-cylinder axis.",
-                "Keep the fog in. Add −0.25 cylinder at that axis, step by step, until the opposite lines turn darker; then back off −0.25. 'About equal' is an easy place to stop too early.",
-                "Cylinder of −0.75 or less, or unsure: refine with a Jackson cross-cylinder (Cross-cylinder dots), without fog: axis first, then power, then the axis once more with the full cylinder in place.",
+                "Fog first: from the best sphere, add plus until the best row you can read on Core is about 20/40–20/50. Go by the row, not the lens: often +1.00 to +1.50, more if you tolerate blur well.",
+                "Switch to Axis dial: If any lines look darker then you have astigmatism. The number associated with the darker lines is your axis. If none are darker then skip to step 9.",
+                "Keep the fog in. Add −0.25 cylinder and set to the angle found above. Keep adding -.25 cyl until the opposite lines turn darker (over correction); then back off −0.25. Stopping at 'About equal' is a common error resulting in stopping too early.",
+                "If the darker lines move to a different position instead of the opposite one, the axis is off: recheck it before adding more cylinder."
             ]),
-            ("5. Sphere with the cylinder", [
-                "Remove the fog and set the sphere from the calculator below: the best sphere from step 2, plus half the cylinder as plus.",
+            ("5. Remove Fog", [
+                "Remove the fog and leave the CYL lens in place.",
+                "Replace your SPH lens with one that is SPH + abs(CYL / 2) .. round toward more plus",
+                "example: -1.00 SPH, -.75 CYL.  half of cyl is .375. added to SPH is -.625. Rounded is -.50 for your new SPH. You keep your -.75 CYL.",
+                "example2: +2.00 SPH, -.75 CYL.  half of cyl is .375. added to SPH is +2.375. Rounded is +2.50 for your new SPH. You keep your -.75 CYL.",
+            ]),
+            ("6. Choose a JCC", [
+                "Determine acuity via Core or DYOP.",
+                "If 20/30 or better then choose a .25 JCC.",
+                "20/40 to 20/60 choose a .50 JCC.",
+                "20/80 or worse choose a 1.00 JCC.",
+                "When using a JCC, make sure to use the Cross-Cylinder Dots pattern and not the DYOP or Axis Dial. This is because the JCC will flip axis, so we need a pattern with small circles rather than lines or movement. Choose dot sizes as small as you can still discern.",
+                "If someone struggles to tell the difference between flips then temporarily turn the CYL axis 20° off and flip. One view should be clearly better. If it isn't, use axis-knob bracketing and lens swaps with DYOP instead of JCC flips."
+            ]),
+            ("7. Refine Astigmatism - CYL Axis", [
+                "If locking onto the ideal axis by spinning the adjuster resulted in a confident ideal axis then you can skip this step and move to refining the CYL power.",
+                "Position the JCC so the handle points along the CYL axis. The red and black lines sit 45° either side of the CYL line.",
+                "Flip the JCC without changing its axis. Ask which was better (both may be blurry)",
+                "In the better view, note which side the red line is on, and turn the CYL lens's axis toward the red line:",
+                "15° steps for −0.50 cylinder or less; 10° steps for −0.75 to −1.00; 5° steps for stronger than -1.00 (eg -1.25)",
+                "Line the JCC handle up with the new CYL axis and repeat. When the direction reverses, halve the step.",
+                "When both views look equal, you've found the axis."
+            ]),
+            ("8. Refine Astigmatism - CYL Power", [
+                "Line up the JCC's red line with the CYL axis.",
+                "Flip the JCC without changing its axis. Ask which was better (both may be blurry)",
+                "If Red is better then add -.25 CYL. If black is better then remove -.25 CYL. If equal then your current CYL is ideal." ,
+                "Sphere balancing: For every 0.50 cylinder modification, adjust the sphere in the opposite direction by 0.25.",
+                "Repeat until the views look equal, or when it reverses back; if it reverses, take the weaker of the last two.",
+                "If the CYL Power was modified then repeat step 7 to determine if the axis can be improved." ,
+            ]),
+            ("9. Sphere with the cylinder", [
                 "Hold +0.25 in front of the frame: keep it if the chart is no worse. Otherwise hold −0.25: keep it only if you read at least half of a new row.",
                 "Duochrome check with the cylinder in place. Red clearly sharper here means the sphere is over-minused.",
-                "DYOP can confirm the ±0.25: take the extra minus only if it shows the spin at least two Fine steps smaller."
+                "DYOP can confirm the ±0.25: take the extra minus only if it shows the spin at least two Fine steps smaller.",
+                "If the sphere moved 0.50 or more, repeat step 8."
             ]),
-            ("6. Cylinder check", [
-                "On the 20/20–20/15 rows, compare the cylinder you found with one 0.25 stronger and one 0.25 weaker, at the same axis.",
-                "Take the stronger one only if it reads more letters; if it's a tie, take the weaker one (less distortion, easier to get used to). Cylinder isn't biased like sphere, so don't default to either.",
-                "Changing the cylinder by 0.50? Move the sphere the other way by 0.25 (the calculator shows it).",
-                "Turn the axis 5° each way: keep the angle that reads best.",
-                "Finer check with DYOP: find your smallest size for spin detection with Fine steps, then compare the two cylinders (or axes) there. The one that shows the spin a step smaller wins; a tie goes to the weaker cylinder."
-            ]),
-            ("7. Left eye", [
-                "Cover the right eye and repeat steps 1–6.",
+            ("10. Left eye", [
+                "Cover the right eye and repeat steps 1–9.",
                 "The two axes usually mirror each other, adding up to about 180 (e.g. 95 and 85). If they don't, recheck the axis of the eye that looks off.",
             ]),
-            ("8. Binocular balance", [
+            ("11. Binocular balance", [
                 "Both eyes open: add +0.75 to each eye (about 20/40).",
                 "Compare the eyes by covering them alternately; add +0.25 to the clearer eye until they match.",
                 "Remove plus from both eyes together in 0.25 steps until the best binocular acuity.",
             ]),
-            ("9. Binocular checks (Bino)", [
+            ("12. Binocular checks (Bino)", [
                 "Worth 4-dot for fusion and suppression; Maddox rod or Schober for eye alignment.",
             ]),
-            ("10. Near (from about age 40)", [
+            ("13. Near (from about age 40)", [
                 "Find the reading add on top of the distance prescription. SofaScript doesn't do near testing.",
             ]),
-            ("11. Final corrections", [
+            ("14. Final corrections", [
                 distanceNote,
                 "Comparing with an older prescription? Do it at the chart, before any distance correction.",
                 "Above ±4.00 D, adjust for vertex distance if the final glasses or contacts sit at a different distance: F ÷ (1 − d·F), d in meters.",
