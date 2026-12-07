@@ -122,7 +122,7 @@ is the remote and a cheat sheet showing what is on the screen.
   - Cross grid
   - Fan & blocks (blocks rotate in 5°/15° steps)
   - Rotating arrow (same rotation steps)
-  - Cross-cylinder dot cluster
+  - Cross-cylinder dot cluster (hexagon of 91 dots, dot size = the thickness setting, shown as "Dot size")
 
 ### 2.4 DYOP
 

@@ -248,11 +248,14 @@ public static class AstiCharts
         w.EndGroup();
     }
 
-    /// <summary>Hexagonal cluster of dots for refining with a Jackson cross-cylinder.</summary>
+    /// <summary>
+    /// Hexagonal cluster of dots for refining with a Jackson cross-cylinder: 5 rings (91 dots), about 26 dots wide, so
+    /// it's easy to find from across the room but stays in central vision. No rings or lines to smear into a direction.
+    /// </summary>
     private static void CrossCylinderDots(SvgWriter w, double cx, double cy, double d)
     {
         double pitch = 2.5 * d;
-        const int rings = 3;
+        const int rings = 5;
         for (int q = -rings; q <= rings; q++)
         {
             for (int r = -rings; r <= rings; r++)
