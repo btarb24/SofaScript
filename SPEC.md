@@ -84,10 +84,11 @@ is the remote and a cheat sheet showing what is on the screen.
   - LEA symbols
   - Numbers (0 2–9)
 - Phone layout:
-  - **Randomize** button with an **Equal spacing** checkbox (grid instead of triangle).
   - Background: **White** (default), **Black**, or **Duochrome**.
   - **Crowding bars**: a box of one-stroke bars half a letter from each row on screen (or from the isolated
-    row). Rows are spaced further apart to make room, so fewer fit on a page.
+    row). Rows are spaced further apart to make room, so fewer fit on a page. **Equal spacing** (grid instead of
+    triangle) sits beside it.
+  - Brightness and contrast sliders, then **Randomize**.
   - **Up / Down** buttons, and the rows currently on the laptop, each with its acuity label and a
     checkbox to isolate it. Only one row can be isolated at a time. While a row is isolated, Up/Down
     moves the isolation to the next row.
@@ -99,9 +100,9 @@ is the remote and a cheat sheet showing what is on the screen.
 - Several sizes are shown at once (stroke 1′, 1.5′, 2′, 3′, or logMAR rows). Rows go from largest at the
   top to smallest at the bottom; if they don't all fit, the largest rows are dropped.
 - **Split**:
-  - **Red | Green** (default): red left, green right. The green half is a left-right mirror of the red
+  - **Vertical split** (default): red left, green right. The green half is a left-right mirror of the red
     half. Letters form one chart across both halves, as in Core duochrome.
-  - **Red over Green**: red band on top, green band below, each with its own copy of the chart. Letters
+  - **Horizontal split**: red band on top, green band below, each with its own copy of the chart. Letters
     get different symbols in each band; the phone shows both (red line over green line).
 - **Combo** mixes targets, dot circles, crosses and rows of letters/digits (20/40 to 20/20, each in a
   crowding box) on the same rows. The phone lists the letter rows. Randomize changes the letters, and
@@ -152,7 +153,7 @@ is the remote and a cheat sheet showing what is on the screen.
 ## 4. Bino and More
 
 - **Bino** (red filter over the right eye):
-  - Worth 4-dot (1.25° or large)
+  - Worth 4-dot (Small = 1.25° at the set distance, or Large)
   - Schober
   - Maddox tangent scale (prism dioptres at the set distance)
   - Fixation dot, cross, and animated target

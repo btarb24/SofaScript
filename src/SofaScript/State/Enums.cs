@@ -52,7 +52,7 @@ public static class Names
         _ => "Combo",
     };
 
-    public static string Of(DuoSplit d) => d == DuoSplit.Vertical ? "Red | Green" : "Red over Green";
+    public static string Of(DuoSplit d) => d == DuoSplit.Vertical ? "Vertical split" : "Horizontal split";
 
     public static string Of(AstiChart a) => a switch
     {

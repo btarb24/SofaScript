@@ -32,24 +32,24 @@
             {
                 case Mode.Core:
                     @OptotypePicker
-                    <div class="bar">
-                        <button @onclick="State.Randomize">Randomize</button>
-                        <label class="check">
-                            <input type="checkbox" checked="@State.EqualSpacing" @onchange="e => State.Update(s => s.EqualSpacing = e.Value is true)" />
-                            Equal spacing
-                        </label>
-                    </div>
                     <div class="radios">
                         @foreach (var bg in Enum.GetValues<ChartBackground>())
                         {
                             <label><input type="radio" name="bg" checked="@(State.Background == bg)" @onchange="() => State.Update(s => s.Background = bg)" /> @Names.Of(bg)</label>
                         }
                     </div>
-                    <label class="check">
-                        <input type="checkbox" checked="@State.Crowding" @onchange="e => State.Update(s => s.Crowding = e.Value is true)" />
-                        Crowding bars
-                    </label>
+                    <div class="bar">
+                        <label class="check">
+                            <input type="checkbox" checked="@State.Crowding" @onchange="e => State.Update(s => s.Crowding = e.Value is true)" />
+                            Crowding bars
+                        </label>
+                        <label class="check">
+                            <input type="checkbox" checked="@State.EqualSpacing" @onchange="e => State.Update(s => s.EqualSpacing = e.Value is true)" />
+                            Equal spacing
+                        </label>
+                    </div>
                     @Sliders(true)
+                    <div class="bar"><button @onclick="State.Randomize">Randomize</button></div>
                     @CoreRows
                     break;
 
@@ -158,7 +158,7 @@
                     {
                         case BinoChart.Worth4Dot:
                             <div class="radios">
-                                <label><input type="radio" name="worth" checked="@(!State.WorthLarge)" @onchange="() => State.Update(s => s.WorthLarge = false)" /> Distance (1.25°)</label>
+                                <label><input type="radio" name="worth" checked="@(!State.WorthLarge)" @onchange="() => State.Update(s => s.WorthLarge = false)" /> Small</label>
                                 <label><input type="radio" name="worth" checked="@State.WorthLarge" @onchange="() => State.Update(s => s.WorthLarge = true)" /> Large</label>
                             </div>
                             break;

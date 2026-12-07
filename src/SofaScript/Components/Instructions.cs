@@ -89,7 +89,7 @@ public static class Instructions
 
         if (s.Mode == Mode.Duo)
         {
-            steps.Add("Red | Green puts the colors side by side (green side mirrored); Red over Green stacks them. Use whichever is easier to compare.");
+            steps.Add("Vertical split puts the colors side by side (green side mirrored); Horizontal split stacks them. Use whichever is easier to compare.");
         }
 
         return new Guide(
@@ -235,7 +235,7 @@ public static class Instructions
             [
                 "Wear red/green glasses: red over the right eye, green over the left, over your new prescription. Dim the room.",
                 "Both eyes open. Ask how many dots you see, and what colors.",
-                "Try both sizes: Distance (1.25°) tests central fusion, Large tests the wider field.",
+                "Try both sizes: Small (1.25°) tests central fusion, Large tests the wider field.",
             ],
             [
                 "4 dots (1 red, 2 green, the bottom one mixed or alternating): normal fusion.",
