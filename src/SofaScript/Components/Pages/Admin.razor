@@ -251,10 +251,6 @@
                             <li>@step</li>
                         }
                     </ul>
-                    @if (title.StartsWith("5.", StringComparison.Ordinal))
-                    {
-                        @SphereCalculator
-                    }
                 }
             </div>
         }
@@ -350,48 +346,6 @@
             State.Update(s => s.Brightness = Math.Clamp(percent / 100.0, ChartState.MinBrightness, 1));
         }
     }
-
-    private static readonly double[] SphereChoices = Enumerable.Range(-40, 65).Select(i => i / 4.0).Reverse().ToArray();
-    private static readonly double[] CylinderChoices = Enumerable.Range(0, 17).Select(i => -i / 4.0).ToArray();
-
-    private double _calcSphere = -1;
-    private double _calcCylinder = -0.75;
-
-    private RenderFragment SphereCalculator => __builder =>
-    {
-        var (change, exact, start) = Instructions.SphereAfterCylinder(_calcSphere, _calcCylinder);
-        <div class="calc">
-            <h4>Sphere calculator</h4>
-            <label>
-                Best sphere (step 2)
-                <select @onchange="e => _calcSphere = double.Parse((string)e.Value!, CultureInfo.InvariantCulture)">
-                    @foreach (var d in SphereChoices)
-                    {
-                        <option value="@d.ToString(CultureInfo.InvariantCulture)" selected="@(d == _calcSphere)">@Instructions.Diopters(d)</option>
-                    }
-                </select>
-            </label>
-            <label>
-                Cylinder found
-                <select @onchange="e => _calcCylinder = double.Parse((string)e.Value!, CultureInfo.InvariantCulture)">
-                    @foreach (var d in CylinderChoices)
-                    {
-                        <option value="@d.ToString(CultureInfo.InvariantCulture)" selected="@(d == _calcCylinder)">@(d == 0 ? "none" : Instructions.Diopters(d))</option>
-                    }
-                </select>
-            </label>
-            @if (_calcCylinder == 0)
-            {
-                <p>No cylinder: keep the sphere at <strong>@Instructions.Diopters(_calcSphere)</strong>.</p>
-            }
-            else
-            {
-                <p>Change the sphere by <strong>@Instructions.Diopters(change)</strong> (half the cylinder, as plus): exactly @Instructions.Diopters(exact).</p>
-                <p class="result">Start at <strong>@Instructions.Diopters(start)</strong> @Instructions.Diopters(_calcCylinder) cyl@(start != exact ? " (rounded toward plus)" : "")</p>
-                <p>Then hold +0.25 and −0.25 in front of the frame to fine-tune.</p>
-            }
-        </div>
-    };
 
     private RenderFragment OptotypePicker => __builder =>
     {

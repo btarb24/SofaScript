@@ -55,8 +55,7 @@ Allow **Private networks**, or the phone can't connect.
    | More | Amsler grid (14 in), generated color plates for protan, deutan and tritan deficiencies. |
 
 4. **Brightness** and **Contrast** sliders sit in each mode's settings. Brightness dims the whole chart. Keep the room lights on and match the
-   chart's white to a sheet of paper. **Rx steps** (bottom-right on the phone) lists the trial-lens sequence, with a
-   calculator for the sphere once the cylinder is found.
+   chart's white to a sheet of paper. **Rx steps** (bottom-right on the phone) lists the trial-lens sequence.
 5. **Back** (top-left on the laptop) returns to the launch page, and the phone shows *Disconnected*.
    Tap **Reconnect** or scan the QR code again. **✕** (top-right) closes the app.
 

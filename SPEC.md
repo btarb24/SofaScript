@@ -66,9 +66,7 @@ is the remote and a cheat sheet showing what is on the screen.
 - **Brightness** slider (every mode, 10–100 % of full luminance in 5 % steps, saved): dims the whole chart with a CSS
   `brightness()` filter (value = luminance^(1/2.2), since the filter scales gamma-encoded values). White and letters dim
   together, so contrast is unchanged; it's for matching the chart to the room's light, as a paper chart would be.
-- **Rx steps** button (bottom-right corner) opens the full trial-lens refraction sequence. Step 5 holds a **sphere
-  calculator**: best sphere (from step 2) + half the minus cylinder as plus, rounded toward plus to a 0.25 lens, then
-  fine-tuned with ±0.25. The distance correction is shown as "ignore" at 13 ft and beyond.
+- **Rx steps** button (bottom-right corner) opens the full trial-lens refraction sequence. The distance correction is shown as "ignore" at 13 ft and beyond.
 - Connection: after the laptop's Back, the phone shows **Disconnected** with a **Reconnect** button.
   Scanning the QR code again also reconnects.
 

@@ -237,19 +237,6 @@ public sealed class ChartTests : IDisposable
     }
 
     [Theory]
-    [InlineData(-1.00, -0.75, 0.375, -0.625, -0.50)]
-    [InlineData(-0.75, -0.50, 0.25, -0.50, -0.50)]
-    [InlineData(0.00, -1.25, 0.625, 0.625, 0.75)]
-    [InlineData(-2.00, 0.00, 0.00, -2.00, -2.00)]
-    public void Sphere_after_cylinder_adds_half_the_cylinder_as_plus(double sphere, double cylinder, double change, double exact, double start)
-    {
-        var result = Instructions.SphereAfterCylinder(sphere, cylinder);
-        Assert.Equal(change, result.Change, 6);
-        Assert.Equal(exact, result.Exact, 6);
-        Assert.Equal(start, result.Start, 6);
-    }
-
-    [Theory]
     [InlineData(Mode.Duo)]
     [InlineData(Mode.Asti)]
     public void Contrast_fades_the_marks_in_every_black_ink_mode(Mode mode)
