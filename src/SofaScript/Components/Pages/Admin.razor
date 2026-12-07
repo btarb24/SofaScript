@@ -144,7 +144,6 @@
                         <strong>20/@State.DyopDenominator</strong>
                         <button disabled="@(State.DyopDenominator <= DyopChart.MinDenominator)" @onclick="() => State.FineDyop(-1)">20/@DyopChart.FineStep(State.DyopDenominator, -1) ▶</button>
                     </div>
-                    <p class="hint">Ring @DyopChart.DiameterArcMin(State.DyopDenominator).ToString("0.0", CultureInfo.InvariantCulture)′ across · left = larger, right = smaller</p>
                     <p class="hint">Brightness and contrast are fixed at 100% for DYOP: its sizes are calibrated at full contrast.</p>
                     break;
 

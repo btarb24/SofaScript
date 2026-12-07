@@ -138,7 +138,7 @@ is the remote and a cheat sheet showing what is on the screen.
 - Phone: size ladder (tap to jump), Larger/Smaller buttons, and a ring preview with the spinning ring and its direction marked.
 - **Fine** steps between ladder sizes for A/B lens comparison: 1 denominator at a time up to 20/40 (20/20 → 20/19 →
   20/18, about 3% of the ring each), 5 up to 20/100, 10 beyond. Larger/Smaller (and ↑/↓) still jump to the next ladder
-  size. The phone shows the current 20/xx and the ring's size in arc minutes.
+  size. The phone shows the current 20/xx.
 
 ## 3. Laptop shell
 
