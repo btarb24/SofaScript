@@ -285,6 +285,20 @@ public sealed class ChartTests : IDisposable
     }
 
     [Fact]
+    public void Randomize_tells_the_laptop_to_beep()
+    {
+        var state = NewState();
+        int beeps = 0;
+        state.Randomized += () => beeps++;
+        state.Down();
+        Assert.Equal(0, beeps);
+        state.Randomize();
+        state.Update(s => s.Mode = Mode.Dyop);
+        state.Randomize();
+        Assert.Equal(2, beeps);
+    }
+
+    [Fact]
     public void Dyop_fine_steps_go_one_at_a_time_and_the_ladder_still_jumps()
     {
         var state = NewState();

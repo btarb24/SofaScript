@@ -101,7 +101,11 @@
 
     private static string N(double v) => SvgWriter.N(v);
 
-    protected override void OnInitialized() => State.Changed += OnStateChanged;
+    protected override void OnInitialized()
+    {
+        State.Changed += OnStateChanged;
+        State.Randomized += OnRandomized;
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -178,9 +182,12 @@
 
     private void OnStateChanged() => InvokeAsync(StateHasChanged);
 
+    private void OnRandomized() => InvokeAsync(() => CallJsAsync("sofa.beep"));
+
     public void Dispose()
     {
         State.Changed -= OnStateChanged;
+        State.Randomized -= OnRandomized;
         _self?.Dispose();
     }
 }

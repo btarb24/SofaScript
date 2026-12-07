@@ -30,6 +30,9 @@ public sealed class MainWindow : Window
             CreationProperties = new CoreWebView2CreationProperties
             {
                 UserDataFolder = System.IO.Path.Combine(AppPaths.DataDir, "WebView2"),
+
+                // The Randomize beep plays without anyone touching the laptop.
+                AdditionalBrowserArguments = "--autoplay-policy=no-user-gesture-required",
             },
         };
         Content = _web;

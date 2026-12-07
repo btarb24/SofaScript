@@ -146,6 +146,8 @@ is the remote and a cheat sheet showing what is on the screen.
 - Close (✕) in the top-right corner.
 - Back in the top-left corner while testing.
 - Keys: ↑/↓, R, Esc.
+- **Beep** on every Randomize (phone button or R key), so the tester hears that it arrived: a 1 kHz sine, 0.16 s,
+  with soft edges (Web Audio). WebView2 runs with autoplay allowed, so it plays without a tap on the laptop.
 
 ## 4. Bino and More
 

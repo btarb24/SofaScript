@@ -162,6 +162,35 @@ window.sofa = (() => {
         }
     }
 
+    // Randomize received: a short, soft-edged 1 kHz sine, like a clinical monitor's beep. The fades in and out keep
+    // it from clicking. One audio context is reused; WebView2 is started with autoplay allowed, so no tap is needed.
+    let audio = null;
+
+    function beep() {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) {
+            return;
+        }
+
+        audio = audio || new Ctx();
+        if (audio.state === 'suspended') {
+            audio.resume();
+        }
+
+        const t = audio.currentTime + 0.01;
+        const tone = audio.createOscillator();
+        const level = audio.createGain();
+        tone.type = 'sine';
+        tone.frequency.value = 1000;
+        level.gain.setValueAtTime(0, t);
+        level.gain.linearRampToValueAtTime(0.3, t + 0.006);
+        level.gain.setValueAtTime(0.3, t + 0.11);
+        level.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+        tone.connect(level).connect(audio.destination);
+        tone.start(t);
+        tone.stop(t + 0.17);
+    }
+
     // Phone "Disconnected" screen: no reconnect overlay or retries while idle (see App.razor).
     function setIdle(idle) {
         document.body.classList.toggle('sofa-idle', idle);
@@ -190,5 +219,5 @@ window.sofa = (() => {
         }
     }
 
-    return { initDisplay, close, drawPlate, setIdle, isIdle, reconnect };
+    return { initDisplay, close, drawPlate, beep, setIdle, isIdle, reconnect };
 })();

@@ -36,6 +36,9 @@ public sealed class ChartState
 
     public event Action? Changed;
 
+    /// <summary>Randomize was pressed (phone or laptop key): the laptop beeps to confirm it arrived.</summary>
+    public event Action? Randomized;
+
     public HostInfo Host { get; }
 
     // ---- Connection ----
@@ -229,21 +232,25 @@ public sealed class ChartState
         s.RegenerateSymbols();
     });
 
-    public void Randomize() => Update(s =>
+    public void Randomize()
     {
-        if (s.Mode == Mode.Dyop)
+        Update(s =>
         {
-            s.RandomizeSpin();
-        }
-        else if (s.ShowsPlate)
-        {
-            // Nothing to do: every plate already gets a fresh number each time it is shown.
-        }
-        else
-        {
-            s.RegenerateSymbols();
-        }
-    });
+            if (s.Mode == Mode.Dyop)
+            {
+                s.RandomizeSpin();
+            }
+            else if (s.ShowsPlate)
+            {
+                // Nothing to do: every plate already gets a fresh number each time it is shown.
+            }
+            else
+            {
+                s.RegenerateSymbols();
+            }
+        });
+        Randomized?.Invoke();
+    }
 
     /// <summary>Larger targets.</summary>
     public void Up() => Update(s => s.Step(-1));
