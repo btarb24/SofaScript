@@ -1,0 +1,186 @@
+@page "/display"
+@implements IDisposable
+@inject ChartState State
+@inject IJSRuntime JS
+
+<div class="display">
+    @if (State.Screen == AppScreen.Launch)
+    {
+        <div class="launch">
+            <h1>SofaScript</h1>
+
+            <section class="settings">
+                <div class="group">
+                    <h2>Viewing distance</h2>
+                    @foreach (var d in Distances)
+                    {
+                        <label class="radio">
+                            <input type="radio" name="distance" checked="@(Math.Abs(State.DistanceFt - d.Feet) < 0.01)"
+                                   @onchange="() => State.Update(s => s.DistanceFt = d.Feet)" />
+                            @d.Label
+                        </label>
+                    }
+                    <p class="hint">With a mirror, use the total path: screen → mirror → eyes.</p>
+                </div>
+                <div class="group">
+                    <h2>Display</h2>
+                    <label class="check">
+                        <input type="checkbox" checked="@State.Mirror" @onchange="e => State.Update(s => s.Mirror = e.Value is true)" />
+                        Mirror mode (flips the charts left-to-right)
+                    </label>
+                </div>
+            </section>
+
+            <section class="calibrate">
+                <h2>Screen scale</h2>
+                <p>Hold a credit card flat against the screen and slide until the red outline matches its edges.</p>
+                <div class="slider">
+                    <button @onclick="() => Nudge(-0.25)">−</button>
+                    <input type="range" min="@N(SliderMin)" max="@N(SliderMax)" step="0.25" value="@CardPx.ToString(CultureInfo.InvariantCulture)" @oninput="OnCardInput" />
+                    <button @onclick="() => Nudge(0.25)">+</button>
+                </div>
+                <svg class="card" width="@N(CardPx + 8)" height="@N(CardH + 8)">
+                    <rect x="4" y="4" width="@N(CardPx)" height="@N(CardH)" rx="@N(CardRadius)" fill="#FFF8F0" stroke="#D00000" stroke-width="2" />
+                </svg>
+                <p class="hint">@((State.PxPerMm * 25.4).ToString("0.0", CultureInfo.InvariantCulture)) px per inch · @(State.CalibratedPxPerMm is null ? "estimated from the monitor" : "calibrated")</p>
+            </section>
+
+            <section class="qr">
+                <div class="qr-code">@((MarkupString)State.Host.QrSvg)</div>
+                <div>
+                    <p class="scan">Scan the QR code with your phone when you're ready to begin.</p>
+                    <p class="url">@State.Host.AdminUrl</p>
+                    @foreach (var url in State.Host.OtherUrls)
+                    {
+                        <p class="url other">@url</p>
+                    }
+                </div>
+            </section>
+        </div>
+    }
+    else
+    {
+        <div class="chart @(State.Mirror ? "mirror" : null)" style="@(State.Dimmed ? $"filter: brightness({N(State.BrightnessFilter)})" : null)">
+            @((MarkupString)ChartRenderer.Render(State))
+            @if (State.ShowsPlate)
+            {
+                var side = (int)(Math.Min(State.ViewportW, State.ViewportH) * 0.9);
+                <canvas id="plate" width="@side" height="@side"
+                        style="left:@N((State.ViewportW - side) / 2)px; top:@N((State.ViewportH - side) / 2)px"></canvas>
+            }
+        </div>
+        <button class="corner back" @onclick="State.Back">‹ Back</button>
+    }
+    <button class="corner close" title="Close SofaScript" @onclick="CloseAsync">✕</button>
+</div>
+
+@code {
+    private const double CardWidthMm = 85.60;
+    private const double CardHeightMm = 53.98;
+    private const double CardRadiusMm = 3.18;
+
+    private static readonly (double Feet, string Label)[] Distances =
+    [
+        (20, "20 ft"),
+        (15, "15 ft"),
+        (13.123, "13.1 ft (4 m)"),
+        (10, "10 ft"),
+        (9, "9 ft"),
+        (6, "6 ft"),
+    ];
+
+    private DotNetObjectReference<Display>? _self;
+
+    private double CardPx => State.PxPerMm * CardWidthMm;
+    private double CardH => State.PxPerMm * CardHeightMm;
+    private double CardRadius => State.PxPerMm * CardRadiusMm;
+
+    // Slider spans 0.6×–1.6× the monitor-based estimate, always including the current value.
+    private double SliderMin => Math.Min(Math.Floor(State.EstimatedPxPerMm * CardWidthMm * 0.6), CardPx - 10);
+    private double SliderMax => Math.Max(Math.Ceiling(State.EstimatedPxPerMm * CardWidthMm * 1.6), CardPx + 10);
+
+    private static string N(double v) => SvgWriter.N(v);
+
+    protected override void OnInitialized() => State.Changed += OnStateChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            await CallJsAsync("sofa.initDisplay", _self);
+        }
+
+        if (State.Screen == AppScreen.Testing && State.ShowsPlate)
+        {
+            var plate = State.Plates[State.PlateIndex];
+            await CallJsAsync("sofa.drawPlate", "plate", new
+            {
+                normal = plate.Normal,
+                deficient = plate.Deficient,
+                segments = plate.Segments,
+                figure = plate.Figure,
+                shared = plate.Shared,
+                background = plate.Background,
+                seed = plate.Seed,
+            });
+        }
+    }
+
+    private async Task CallJsAsync(string identifier, params object?[] args)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync(identifier, args);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is closing; nothing to do.
+        }
+    }
+
+    [JSInvokable]
+    public void OnViewport(double width, double height, double screenWidth, double screenHeight, double dpr) =>
+        State.SetViewport(width, height, screenWidth, screenHeight, dpr);
+
+    [JSInvokable]
+    public void OnKey(string key)
+    {
+        if (State.Screen != AppScreen.Testing)
+        {
+            return;
+        }
+
+        switch (key)
+        {
+            case "ArrowUp": State.Up(); break;
+            case "ArrowDown": State.Down(); break;
+            case "r" or "R": State.Randomize(); break;
+            case "Escape": State.Back(); break;
+        }
+    }
+
+    private void OnCardInput(ChangeEventArgs e)
+    {
+        if (double.TryParse(e.Value?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var px) && px > 0)
+        {
+            State.Update(s => s.CalibratedPxPerMm = px / CardWidthMm);
+        }
+    }
+
+    private void Nudge(double px)
+    {
+        double next = CardPx + px;
+        State.Update(s => s.CalibratedPxPerMm = next / CardWidthMm);
+    }
+
+    private Task CloseAsync() => CallJsAsync("sofa.close");
+
+    private void OnStateChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        State.Changed -= OnStateChanged;
+        _self?.Dispose();
+    }
+}

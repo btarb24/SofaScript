@@ -1,0 +1,419 @@
+html, body {
+    margin: 0;
+    padding: 0;
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+/* ---------- Laptop display ---------- */
+
+.display {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: #fff;
+    user-select: none;
+}
+
+.chart {
+    position: absolute;
+    inset: 0;
+}
+
+.chart svg {
+    display: block;
+}
+
+.chart.mirror {
+    transform: scaleX(-1);
+}
+
+.chart canvas {
+    position: absolute;
+}
+
+.corner {
+    position: fixed;
+    top: 12px;
+    z-index: 10;
+    height: 52px;
+    min-width: 52px;
+    padding: 0 16px;
+    border: none;
+    border-radius: 26px;
+    background: rgba(128, 128, 128, 0.28);
+    color: #555;
+    font-size: 24px;
+    cursor: pointer;
+}
+
+.corner:hover {
+    background: rgba(128, 128, 128, 0.5);
+    color: #222;
+}
+
+.corner.back { left: 12px; }
+.corner.close { right: 12px; }
+
+.launch {
+    height: 100%;
+    box-sizing: border-box;
+    padding: 24px 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    color: #222;
+}
+
+.launch h1 {
+    margin: 0;
+    font-size: 40px;
+}
+
+.launch h2 {
+    margin: 0 0 8px;
+    font-size: 22px;
+}
+
+.launch .settings {
+    display: flex;
+    gap: 80px;
+}
+
+.launch .radio,
+.launch .check {
+    display: block;
+    font-size: 20px;
+    margin: 6px 0;
+}
+
+.launch input[type=radio],
+.launch input[type=checkbox] {
+    width: 20px;
+    height: 20px;
+    vertical-align: -3px;
+}
+
+.hint {
+    color: #666;
+    font-size: 15px;
+}
+
+.launch .calibrate {
+    text-align: center;
+}
+
+.launch .calibrate p { margin: 4px 0; }
+
+.launch .slider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin: 8px 0;
+}
+
+.launch .slider input {
+    width: 640px;
+}
+
+.launch .slider button {
+    width: 44px;
+    height: 44px;
+    font-size: 24px;
+    border-radius: 22px;
+    border: 1px solid #aaa;
+    background: #f4f4f4;
+    cursor: pointer;
+}
+
+/* Last child fills the remaining height, so the QR code is centred in the space below the calibration. */
+.launch .qr {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    gap: 32px;
+}
+
+.launch .qr-code svg {
+    width: 220px;
+    height: 220px;
+    display: block;
+}
+
+.launch .scan {
+    font-size: 26px;
+    font-weight: 600;
+    margin: 0 0 8px;
+}
+
+.launch .url {
+    font-family: Consolas, monospace;
+    font-size: 18px;
+    margin: 2px 0;
+}
+
+.launch .url.other {
+    color: #888;
+    font-size: 14px;
+}
+
+/* ---------- Animations (charts and phone preview) ---------- */
+
+.spin { animation: sofa-spin 1.5s linear infinite; } /* 40 rpm */
+.spin.ccw { animation-direction: reverse; }
+.spin.slow { animation-duration: 6s; }
+.pulse { animation: sofa-pulse 1.2s ease-in-out infinite alternate; }
+
+@keyframes sofa-spin { to { transform: rotate(360deg); } }
+@keyframes sofa-pulse { from { transform: scale(0.8); } to { transform: scale(1.15); } }
+
+/* ---------- Phone ---------- */
+
+.phone {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 10px;
+    font-size: 17px;
+    color: #222;
+}
+
+.phone .answers { border-collapse: collapse; }
+.phone .answers td { padding: 3px 12px 3px 0; }
+.phone .answers strong { font-size: 22px; }
+
+.phone .guide {
+    margin-top: 28px;
+    padding-top: 12px;
+    border-top: 2px solid #ddd;
+    font-size: 16px;
+    line-height: 1.4;
+}
+
+.phone .guide h2 { margin: 0 0 6px; font-size: 19px; }
+.phone .guide h3 { margin: 14px 0 4px; font-size: 16px; color: #444; }
+.phone .guide p { margin: 0; }
+.phone .guide ol,
+.phone .guide ul { margin: 0; padding-left: 22px; }
+.phone .guide li { margin: 4px 0; }
+
+.phone .rx-button {
+    position: fixed;
+    right: 12px;
+    bottom: 12px;
+    z-index: 20;
+    font-size: 14px;
+    padding: 8px 12px;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.phone .rx-panel {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    overflow-y: auto;
+    padding: 12px 16px 40px;
+    background: #fff;
+    font-size: 16px;
+    line-height: 1.4;
+}
+
+.phone .rx-header {
+    position: sticky;
+    top: -12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    background: #fff;
+    border-bottom: 2px solid #ddd;
+}
+
+.phone .rx-header h2 { margin: 0; font-size: 19px; }
+.phone .rx-panel h3 { margin: 16px 0 4px; font-size: 17px; }
+.phone .rx-panel ul { margin: 0; padding-left: 22px; }
+.phone .rx-panel li { margin: 4px 0; }
+
+/* Keep the end of the page clear of the floating button. */
+.phone .guide { padding-bottom: 56px; }
+
+.phone .status {
+    text-align: center;
+    margin-top: 30vh;
+}
+
+/* Idle phone (laptop on its launch page): hide Blazor's reconnect overlay if the app closes. */
+body.sofa-idle #components-reconnect-modal,
+body.sofa-idle .components-reconnect-overlay,
+body.sofa-idle .components-reconnect-dialog {
+    display: none !important;
+}
+
+.phone button {
+    font-size: 17px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid #bbb;
+    background: #f5f5f5;
+    color: #222;
+}
+
+.phone button:active { background: #ddd; }
+
+.phone button.big {
+    font-size: 22px;
+    padding: 16px 40px;
+}
+
+.phone .modes {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+    padding: 6px 0;
+    background: #fff;
+}
+
+.phone .modes button {
+    padding: 12px 0;
+    font-weight: 600;
+}
+
+.phone .modes button.on,
+.phone .ladder button.on,
+.phone .bar button.on {
+    background: #1f6feb;
+    border-color: #1f6feb;
+    color: #fff;
+}
+
+.phone .panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 6px;
+}
+
+.phone select {
+    font-size: 18px;
+    padding: 10px;
+    border-radius: 10px;
+}
+
+.phone .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.phone .bar.rotate button { flex: 1; }
+
+.phone .radios {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    align-items: center;
+}
+
+.phone .radios.small { font-size: 15px; column-gap: 9px; }
+.phone .radios.small input { margin: 0 2px 0 0; }
+.phone .radios span { color: #666; }
+
+.phone input[type=radio],
+.phone input[type=checkbox] {
+    width: 22px;
+    height: 22px;
+    vertical-align: -4px;
+}
+
+.phone .rows {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.phone .rows td {
+    padding: 8px 4px;
+    border-bottom: 1px solid #eee;
+}
+
+.phone .rows .num {
+    width: 28px;
+    font-size: 20px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.phone .rows .acuity {
+    width: 72px;
+    color: #555;
+    font-variant-numeric: tabular-nums;
+}
+
+.phone .rows .syms {
+    font-family: Consolas, "Roboto Mono", monospace;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+.phone .rows tr.iso { background: #fff4c2; }
+.phone .rows tr.dim { opacity: 0.45; }
+
+.phone .rows .syms .red { color: #c00; }
+.phone .rows .syms .green { color: #080; }
+
+.phone .preview {
+    display: flex;
+    justify-content: center;
+}
+
+.phone .ladder {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.phone .ladder button {
+    padding: 8px 10px;
+    font-size: 15px;
+}
+
+.phone .readout {
+    font-size: 22px;
+    margin: 0;
+}
+
+/* Brightness and contrast sliders, in each mode's settings. */
+.phone .sliders { display: flex; flex-direction: column; gap: 4px; }
+.phone .sliders label { display: flex; align-items: center; gap: 10px; }
+.phone .sliders span { color: #444; min-width: 84px; }
+.phone .sliders input { flex: 1; height: 32px; }
+.phone .sliders .value { min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Sphere calculator in the Rx steps panel. */
+.phone .calc {
+    margin: 10px 0 4px;
+    padding: 10px 12px;
+    border: 2px solid #cfe0f5;
+    border-radius: 12px;
+    background: #f4f8fd;
+}
+
+.phone .calc h4 { margin: 0 0 8px; font-size: 16px; }
+.phone .calc label { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0; }
+.phone .calc select { font-size: 17px; padding: 6px 8px; min-width: 110px; }
+.phone .calc p { margin: 6px 0; }
+.phone .calc .result { font-size: 18px; }
+
+/* DYOP fine size steps. */
+.phone .bar.fine { margin-top: 10px; }
+.phone .bar.fine span { color: #666; }
+.phone .bar.fine strong { font-size: 20px; min-width: 70px; text-align: center; }
+.phone .bar.fine button { flex: 1; }

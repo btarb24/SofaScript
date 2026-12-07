@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <base href="/" />
+    <link rel="stylesheet" href="app.css" />
+    <title>SofaScript</title>
+    <HeadOutlet @rendermode="Interactive" />
+</head>
+<body>
+    <div id="sofa-boot" style="font: 22px 'Segoe UI', sans-serif; padding: 40px; color: #444;">Starting SofaScript…</div>
+    <Routes @rendermode="Interactive" />
+    <script src="sofa.js"></script>
+    <script src="_framework/blazor.web.js" autostart="false"></script>
+    <script>
+        // A phone on the "Disconnected" screen (laptop on its launch page) is idle: if the app then closes,
+        // don't show the reconnect overlay or retry. Otherwise keep Blazor's default retry schedule.
+        // If the web files are missing (wwwroot not copied with the exe), say so instead of a white page.
+        const boot = document.getElementById('sofa-boot');
+        if (!window.Blazor || !window.sofa) {
+            boot.textContent = "SofaScript's web files are missing: the wwwroot folder must sit next to SofaScript.exe. Copy the whole folder.";
+        } else {
+            Blazor.start({
+                circuit: {
+                    reconnectionOptions: {
+                        retryIntervalMilliseconds: attempt => sofa.isIdle() ? null : attempt < 10 ? 0 : attempt < 20 ? 5000 : 30000,
+                    },
+                },
+            }).then(() => boot.remove(), error => boot.textContent = 'SofaScript could not start: ' + error);
+        }
+    </script>
+</body>
+</html>
+
+@code {
+    private static readonly IComponentRenderMode Interactive = new InteractiveServerRenderMode(prerender: false);
+}

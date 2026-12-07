@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SofaScript/SofaScript.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SofaScript.Tests/SofaScript.Tests.csproj" />
+  </Folder>
+</Solution>

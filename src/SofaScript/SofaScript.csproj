@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>SofaScript</RootNamespace>
+    <AssemblyName>SofaScript</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+    <PackageReference Include="QRCoder" Version="1.9.0" />
+  </ItemGroup>
+
+  <!--
+    Make every build output folder self-contained, so bin\Debug (or bin\Release) can be copied to another PC.
+    A normal build serves wwwroot and the Blazor script from this PC's source and NuGet folders, listed in
+    SofaScript.staticwebassets.runtime.json. Instead, after each build run the SDK's publish step (no rebuild)
+    into the output folder: it copies wwwroot, including _framework/blazor.web.js, and the matching
+    endpoints manifest. The development manifest is then deleted so nothing looks outside the folder.
+  -->
+  <Target Name="CopyWebAssetsToOutput" AfterTargets="Build" Condition="'$(_IsPublishing)' != 'true'">
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="Publish"
+             Properties="NoBuild=true;_IsPublishing=true;PublishDir=$(OutDir);Configuration=$(Configuration);TargetFramework=$(TargetFramework)" />
+    <Delete Files="$(OutDir)$(TargetName).staticwebassets.runtime.json" />
+  </Target>
+
+</Project>

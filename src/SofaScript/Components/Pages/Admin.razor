@@ -1,0 +1,448 @@
+@page "/"
+@page "/admin"
+@implements IDisposable
+@inject ChartState State
+@inject IJSRuntime JS
+
+<div class="phone">
+    @if (!_joined)
+    {
+        <div class="status"><h1>Connecting…</h1></div>
+    }
+    else if (!Connected)
+    {
+        <div class="status">
+            <h1>Disconnected</h1>
+            <p>The laptop is back on its setup screen.</p>
+            <button class="big" onclick="sofa.reconnect()">Reconnect</button>
+            <p id="reconnect-message" class="hint"></p>
+        </div>
+    }
+    else
+    {
+        <nav class="modes">
+            @foreach (var m in Enum.GetValues<Mode>())
+            {
+                <button class="@(State.Mode == m ? "on" : null)" @onclick="() => State.Update(s => s.Mode = m)">@Names.Of(m)</button>
+            }
+        </nav>
+
+        <div class="panel">
+            @switch (State.Mode)
+            {
+                case Mode.Core:
+                    @OptotypePicker
+                    <div class="bar">
+                        <button @onclick="State.Randomize">Randomize</button>
+                        <label class="check">
+                            <input type="checkbox" checked="@State.EqualSpacing" @onchange="e => State.Update(s => s.EqualSpacing = e.Value is true)" />
+                            Equal spacing
+                        </label>
+                    </div>
+                    <div class="radios">
+                        @foreach (var bg in Enum.GetValues<ChartBackground>())
+                        {
+                            <label><input type="radio" name="bg" checked="@(State.Background == bg)" @onchange="() => State.Update(s => s.Background = bg)" /> @Names.Of(bg)</label>
+                        }
+                    </div>
+                    <label class="check">
+                        <input type="checkbox" checked="@State.Crowding" @onchange="e => State.Update(s => s.Crowding = e.Value is true)" />
+                        Crowding bars
+                    </label>
+                    @Sliders(true)
+                    @CoreRows
+                    break;
+
+                case Mode.Duo:
+                    <select @onchange="e => State.Update(s => s.DuoChart = Enum.Parse<DuoChart>((string)e.Value!))">
+                        @foreach (var d in Enum.GetValues<DuoChart>())
+                        {
+                            <option value="@d" selected="@(State.DuoChart == d)">@Names.Of(d)</option>
+                        }
+                    </select>
+                    <div class="radios">
+                        @foreach (var split in Enum.GetValues<DuoSplit>())
+                        {
+                            <label><input type="radio" name="split" checked="@(State.DuoSplit == split)" @onchange="() => State.Update(s => s.DuoSplit = split)" /> @Names.Of(split)</label>
+                        }
+                    </div>
+                    @Sliders(true)
+                    @if (State.DuoChart == DuoChart.Letters)
+                    {
+                        @OptotypePicker
+                        <div class="bar"><button @onclick="State.Randomize">Randomize</button></div>
+                        @CoreRows
+                    }
+                    else if (State.DuoChart == DuoChart.Combo)
+                    {
+                        <div class="bar">
+                            <button @onclick="State.Up">▲ Larger</button>
+                            <button @onclick="State.Down">▼ Smaller</button>
+                            <button @onclick="State.Randomize">Randomize</button>
+                        </div>
+                        <table class="rows">
+                            @foreach (var (denominator, symbols) in DuoCharts.ComboLetters(State))
+                            {
+                                <tr>
+                                    <td class="acuity">20/@denominator</td>
+                                    <td class="syms">@string.Join("  ", symbols)</td>
+                                </tr>
+                            }
+                        </table>
+                    }
+                    break;
+
+                case Mode.Asti:
+                    <select @onchange="e => State.Update(s => s.AstiChart = Enum.Parse<AstiChart>((string)e.Value!))">
+                        @foreach (var a in Enum.GetValues<AstiChart>())
+                        {
+                            <option value="@a" selected="@(State.AstiChart == a)">@Names.Of(a)</option>
+                        }
+                    </select>
+                    <div class="radios small">
+                        <span>@(State.AstiChart == AstiChart.CrossCylinderDots ? "Dot size" : "Line")</span>
+                        @foreach (var t in Thicknesses)
+                        {
+                            <label><input type="radio" name="thick" checked="@(Math.Abs(State.AstiThickness - t) < 0.0001)" @onchange="() => State.Update(s => s.AstiThickness = t)" /> @t′</label>
+                        }
+                    </div>
+                    @Sliders(true)
+                    @if (State.AstiChart is AstiChart.FanAndBlocks or AstiChart.RotatingArrow)
+                    {
+                        <div class="bar rotate">
+                            <button @onclick="() => State.RotateAsti(-15)">⟲ 15°</button>
+                            <button @onclick="() => State.RotateAsti(-5)">⟲ 5°</button>
+                            <button @onclick="() => State.RotateAsti(5)">5° ⟳</button>
+                            <button @onclick="() => State.RotateAsti(15)">15° ⟳</button>
+                        </div>
+                        <p class="readout">Axis @Axis.Label(State.AstiAngle)</p>
+                    }
+                    break;
+
+                case Mode.Dyop:
+                    <select @onchange="e => State.Update(s => s.DyopColors = Enum.Parse<DyopColors>((string)e.Value!))">
+                        @foreach (var c in Enum.GetValues<DyopColors>())
+                        {
+                            <option value="@c" selected="@(State.DyopColors == c)">@Names.Of(c)</option>
+                        }
+                    </select>
+                    <div class="preview">@((MarkupString)DyopChart.PhonePreview(State))</div>
+                    <div class="bar">
+                        <button @onclick="State.Up">▲ Larger</button>
+                        <button @onclick="State.Down">▼ Smaller</button>
+                        <button @onclick="State.Randomize">Randomize</button>
+                    </div>
+                    <div class="ladder">
+                        @foreach (var denominator in Acuity.DyopRows)
+                        {
+                            <button class="@(State.DyopDenominator == denominator ? "on" : null)" @onclick="() => State.SetDyopDenominator(denominator)">20/@denominator</button>
+                        }
+                    </div>
+                    <div class="bar fine">
+                        <span>Fine</span>
+                        <button disabled="@(State.DyopDenominator >= DyopChart.MaxDenominator)" @onclick="() => State.FineDyop(1)">◀ 20/@DyopChart.FineStep(State.DyopDenominator, 1)</button>
+                        <strong>20/@State.DyopDenominator</strong>
+                        <button disabled="@(State.DyopDenominator <= DyopChart.MinDenominator)" @onclick="() => State.FineDyop(-1)">20/@DyopChart.FineStep(State.DyopDenominator, -1) ▶</button>
+                    </div>
+                    <p class="hint">Ring @DyopChart.DiameterArcMin(State.DyopDenominator).ToString("0.0", CultureInfo.InvariantCulture)′ across · left = larger, right = smaller</p>
+                    <p class="hint">Brightness and contrast are fixed at 100% for DYOP: its sizes are calibrated at full contrast.</p>
+                    break;
+
+                case Mode.Bino:
+                    <select @onchange="e => State.Update(s => s.BinoChart = Enum.Parse<BinoChart>((string)e.Value!))">
+                        @foreach (var b in Enum.GetValues<BinoChart>())
+                        {
+                            <option value="@b" selected="@(State.BinoChart == b)">@Names.Of(b)</option>
+                        }
+                    </select>
+                    @switch (State.BinoChart)
+                    {
+                        case BinoChart.Worth4Dot:
+                            <div class="radios">
+                                <label><input type="radio" name="worth" checked="@(!State.WorthLarge)" @onchange="() => State.Update(s => s.WorthLarge = false)" /> Distance (1.25°)</label>
+                                <label><input type="radio" name="worth" checked="@State.WorthLarge" @onchange="() => State.Update(s => s.WorthLarge = true)" /> Large</label>
+                            </div>
+                            break;
+                    }
+                    @Sliders(false)
+                    break;
+
+                case Mode.More:
+                    <select @onchange="e => State.Update(s => s.MoreChart = Enum.Parse<MoreChart>((string)e.Value!))">
+                        @foreach (var m in Enum.GetValues<MoreChart>())
+                        {
+                            <option value="@m" selected="@(State.MoreChart == m)">@Names.Of(m)</option>
+                        }
+                    </select>
+                    @if (State.MoreChart == MoreChart.Amsler)
+                    {
+                        <div class="radios">
+                            <label><input type="radio" name="amsler" checked="@(!State.AmslerInverted)" @onchange="() => State.Update(s => s.AmslerInverted = false)" /> Black on white</label>
+                            <label><input type="radio" name="amsler" checked="@State.AmslerInverted" @onchange="() => State.Update(s => s.AmslerInverted = true)" /> White on black</label>
+                        </div>
+                    }
+                    else
+                    {
+                        var plate = State.Plates[State.PlateIndex];
+                        <div class="radios">
+                            @foreach (var type in Enum.GetValues<ColorDeficiency>())
+                            {
+                                <label><input type="radio" name="cvd" checked="@(State.PlateType == type)" @onchange="() => State.SetPlateType(type)" /> @Names.Of(type)</label>
+                            }
+                        </div>
+                        <div class="bar">
+                            <button @onclick="State.Up">◀ Prev</button>
+                            <button @onclick="State.Down">Next ▶</button>
+                        </div>
+                        <p class="readout">Plate @(State.PlateIndex + 1) of @State.Plates.Count</p>
+                        <table class="answers">
+                            @if (plate.IsDemo)
+                            {
+                                <tr><td>Everyone</td><td><strong>@plate.Normal</strong></td></tr>
+                            }
+                            else
+                            {
+                                <tr><td>Normal color vision</td><td><strong>@plate.Normal</strong></td></tr>
+                                <tr><td>@Names.Of(State.PlateType) deficiency</td><td><strong>@(plate.Deficient == "" ? "nothing" : plate.Deficient)</strong></td></tr>
+                                <tr><td>Total color blindness</td><td>usually nothing</td></tr>
+                            }
+                        </table>
+                        <p class="hint">@plate.Note. A mild deficiency may see a faint or partial number@(plate.IsTransformation ? ", or both numbers" : "").</p>
+                    }
+                    @Sliders(false)
+                    break;
+            }
+        </div>
+
+        var guide = Instructions.For(State);
+        <section class="guide">
+            <h2>How to use: @guide.Title</h2>
+            <h3>What it's for</h3>
+            <p>@guide.Purpose</p>
+            <h3>How to do it</h3>
+            <ol>
+                @foreach (var step in guide.Steps)
+                {
+                    <li>@step</li>
+                }
+            </ol>
+            <h3>What the results mean</h3>
+            <ul>
+                @foreach (var result in guide.Results)
+                {
+                    <li>@result</li>
+                }
+            </ul>
+        </section>
+
+        <button class="rx-button" @onclick="() => _showSequence = true">Rx steps</button>
+        @if (_showSequence)
+        {
+            <div class="rx-panel">
+                <div class="rx-header">
+                    <h2>Trial-lens refraction: order of steps</h2>
+                    <button title="Close" @onclick="() => _showSequence = false">✕</button>
+                </div>
+                @foreach (var (title, steps) in Instructions.RefractionSequence(State))
+                {
+                    <h3>@title</h3>
+                    <ul>
+                        @foreach (var step in steps)
+                        {
+                            <li>@step</li>
+                        }
+                    </ul>
+                    @if (title.StartsWith("5.", StringComparison.Ordinal))
+                    {
+                        @SphereCalculator
+                    }
+                }
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private static readonly double[] Thicknesses = [0.25, 0.5, 0.75, 1, 1.5, 2];
+
+    private bool _joined;
+    private int _epoch;
+
+    private bool Connected => _joined && _epoch == State.ConnectionEpoch && State.Screen == AppScreen.Testing;
+
+    protected override void OnInitialized() => State.Changed += OnStateChanged;
+
+    private bool? _idleShown;
+    private bool _showSequence;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Connect();
+            StateHasChanged();
+            return;
+        }
+
+        // Tell the page when it is on the "Disconnected" screen so a closed app doesn't trigger retries.
+        bool idle = _joined && !Connected;
+        if (idle != _idleShown)
+        {
+            _idleShown = idle;
+            try
+            {
+                await JS.InvokeVoidAsync("sofa.setIdle", idle);
+            }
+            catch (JSDisconnectedException)
+            {
+                // The connection is already gone; nothing to tell.
+            }
+        }
+    }
+
+    private void Connect()
+    {
+        _epoch = State.AdminConnect();
+        _joined = true;
+    }
+
+    private int BrightnessPercent => (int)Math.Round(State.Brightness * 100);
+
+    /// <summary>Contrast steps of 0.1 log unit, 100% down to 1.25%.</summary>
+    private static readonly double[] ContrastSteps = Enumerable.Range(0, 20).Select(k => Math.Pow(10, -0.1 * k)).ToArray();
+
+    private int ContrastStep => Array.FindIndex(ContrastSteps, c => c <= State.Contrast * 1.0001) is var i and >= 0 ? i : ContrastSteps.Length - 1;
+
+    private static string Percent(double fraction) =>
+        (fraction * 100).ToString(fraction >= 0.1 ? "0" : "0.#", CultureInfo.InvariantCulture) + "%";
+
+    private void OnContrast(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var step))
+        {
+            // The slider runs low → high contrast, the steps high → low.
+            State.Update(s => s.Contrast = ContrastSteps[Math.Clamp(ContrastSteps.Length - 1 - step, 0, ContrastSteps.Length - 1)]);
+        }
+    }
+
+    private RenderFragment Sliders(bool contrast) => __builder =>
+    {
+        <div class="sliders">
+            <label>
+                <span>Brightness</span>
+                <input type="range" min="@(ChartState.MinBrightness * 100)" max="100" step="5" value="@BrightnessPercent" @oninput="OnBrightness" />
+                <span class="value">@BrightnessPercent%</span>
+            </label>
+            @if (contrast)
+            {
+                <label>
+                    <span>Contrast</span>
+                    <input type="range" min="0" max="@(ContrastSteps.Length - 1)" step="1" value="@(ContrastSteps.Length - 1 - ContrastStep)" @oninput="OnContrast" />
+                    <span class="value">@Percent(ContrastSteps[ContrastStep])</span>
+                </label>
+            }
+        </div>
+    };
+
+    private void OnBrightness(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var percent))
+        {
+            State.Update(s => s.Brightness = Math.Clamp(percent / 100.0, ChartState.MinBrightness, 1));
+        }
+    }
+
+    private static readonly double[] SphereChoices = Enumerable.Range(-40, 65).Select(i => i / 4.0).Reverse().ToArray();
+    private static readonly double[] CylinderChoices = Enumerable.Range(0, 17).Select(i => -i / 4.0).ToArray();
+
+    private double _calcSphere = -1;
+    private double _calcCylinder = -0.75;
+
+    private RenderFragment SphereCalculator => __builder =>
+    {
+        var (change, exact, start) = Instructions.SphereAfterCylinder(_calcSphere, _calcCylinder);
+        <div class="calc">
+            <h4>Sphere calculator</h4>
+            <label>
+                Best sphere (step 2)
+                <select @onchange="e => _calcSphere = double.Parse((string)e.Value!, CultureInfo.InvariantCulture)">
+                    @foreach (var d in SphereChoices)
+                    {
+                        <option value="@d.ToString(CultureInfo.InvariantCulture)" selected="@(d == _calcSphere)">@Instructions.Diopters(d)</option>
+                    }
+                </select>
+            </label>
+            <label>
+                Cylinder found
+                <select @onchange="e => _calcCylinder = double.Parse((string)e.Value!, CultureInfo.InvariantCulture)">
+                    @foreach (var d in CylinderChoices)
+                    {
+                        <option value="@d.ToString(CultureInfo.InvariantCulture)" selected="@(d == _calcCylinder)">@(d == 0 ? "none" : Instructions.Diopters(d))</option>
+                    }
+                </select>
+            </label>
+            @if (_calcCylinder == 0)
+            {
+                <p>No cylinder: keep the sphere at <strong>@Instructions.Diopters(_calcSphere)</strong>.</p>
+            }
+            else
+            {
+                <p>Change the sphere by <strong>@Instructions.Diopters(change)</strong> (half the cylinder, as plus): exactly @Instructions.Diopters(exact).</p>
+                <p class="result">Start at <strong>@Instructions.Diopters(start)</strong> @Instructions.Diopters(_calcCylinder) cyl@(start != exact ? " (rounded toward plus)" : "")</p>
+                <p>Then hold +0.25 and −0.25 in front of the frame to fine-tune.</p>
+            }
+        </div>
+    };
+
+    private RenderFragment OptotypePicker => __builder =>
+    {
+        <select @onchange="e => State.SetOptotype(Enum.Parse<Optotype>((string)e.Value!))">
+            @foreach (var o in Enum.GetValues<Optotype>())
+            {
+                <option value="@o" selected="@(State.Optotype == o)">@Names.Of(o)</option>
+            }
+        </select>
+    };
+
+    private RenderFragment CoreRows => __builder =>
+    {
+        var layout = State.GetCoreLayout();
+        <div class="bar">
+            <button @onclick="State.Up">▲ Up</button>
+            <button @onclick="State.Down">▼ Down</button>
+            <label class="check">
+                <input type="checkbox" checked="@State.RowLabels" @onchange="e => State.Update(s => s.RowLabels = e.Value is true)" />
+                Row labels
+            </label>
+        </div>
+        <table class="rows">
+            @foreach (var row in layout.Page)
+            {
+                var index = row.Index;
+                <tr class="@(State.Isolated == index ? "iso" : State.Isolated is null ? null : "dim")">
+                    <td><input type="checkbox" checked="@(State.Isolated == index)" @onchange="() => State.ToggleIsolate(index)" /></td>
+                    <td class="num">@ChartRenderer.RowNumber(layout, index)</td>
+                    <td class="acuity">20/@row.Denominator</td>
+                    @if (State.DuoStacked)
+                    {
+                        <td class="syms">
+                            <div class="red">@Symbols(State.BandSymbols[0][index], row.Xs.Length)</div>
+                            <div class="green">@Symbols(State.BandSymbols[1][index], row.Xs.Length)</div>
+                        </td>
+                    }
+                    else
+                    {
+                        <td class="syms">@Symbols(State.CoreSymbols[index], row.Xs.Length)</td>
+                    }
+                </tr>
+            }
+        </table>
+    };
+
+    private string Symbols(string[] symbols, int count) =>
+        string.Join("  ", symbols.Take(count).Select(id => Optotypes.Label(State.Optotype, id)));
+
+    private void OnStateChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => State.Changed -= OnStateChanged;
+}
