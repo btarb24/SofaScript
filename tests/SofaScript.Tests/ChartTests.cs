@@ -271,6 +271,34 @@ public sealed class ChartTests : IDisposable
         Assert.True(state.Dimmed);
     }
 
+    private static ChartState Updated(ChartState state, Action<ChartState> change)
+    {
+        state.Update(change);
+        return state;
+    }
+
+    [Fact]
+    public void Rx_steps_put_their_chart_on_the_laptop()
+    {
+        var state = NewState();
+        var steps = Instructions.RefractionSequence(state);
+        void Show(string prefix) => state.Update(steps.Single(st => st.Title.StartsWith(prefix, StringComparison.Ordinal)).Show!);
+
+        Show("4.");
+        Assert.Equal((Mode.Asti, AstiChart.AxisDial), (state.Mode, state.AstiChart));
+        Show("7.");
+        Assert.Equal((Mode.Asti, AstiChart.CrossCylinderDots), (state.Mode, state.AstiChart));
+        Show("3.");
+        Assert.Equal(Mode.Duo, state.Mode);
+        Show("2.");
+        Assert.Equal(Mode.Core, state.Mode);
+        Assert.Null(steps.Single(st => st.Title.StartsWith("5.", StringComparison.Ordinal)).Show);
+
+        // The bigger cluster: a hexagon of 5 rings is 91 dots.
+        string svg = ChartRenderer.Render(Updated(state, s => { s.Mode = Mode.Asti; s.AstiChart = AstiChart.CrossCylinderDots; }));
+        Assert.Equal(91, (svg.Length - svg.Replace("<circle", string.Empty).Length) / "<circle".Length);
+    }
+
     [Fact]
     public void Randomize_tells_the_laptop_to_beep()
     {

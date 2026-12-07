@@ -239,6 +239,14 @@ html, body {
 
 .phone .rx-header h2 { margin: 0; font-size: 19px; }
 .phone .rx-panel h3 { margin: 16px 0 4px; font-size: 17px; }
+.phone .rx-show {
+    margin-left: 6px;
+    padding: 2px 8px;
+    font-size: 16px;
+    line-height: 1.2;
+    vertical-align: middle;
+    border-radius: 8px;
+}
 .phone .rx-panel ul { margin: 0; padding-left: 22px; }
 .phone .rx-panel li { margin: 4px 0; }
 

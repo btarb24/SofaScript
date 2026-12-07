@@ -242,9 +242,15 @@
                     <h2>Trial-lens refraction: order of steps</h2>
                     <button title="Close" @onclick="() => _showSequence = false">✕</button>
                 </div>
-                @foreach (var (title, steps) in Instructions.RefractionSequence(State))
+                @foreach (var (title, steps, show) in Instructions.RefractionSequence(State))
                 {
-                    <h3>@title</h3>
+                    <h3>
+                        @title
+                        @if (show is not null)
+                        {
+                            <button class="rx-show" title="Show this step's chart on the laptop" @onclick="() => State.Update(show)">🖥</button>
+                        }
+                    </h3>
                     <ul>
                         @foreach (var step in steps)
                         {
